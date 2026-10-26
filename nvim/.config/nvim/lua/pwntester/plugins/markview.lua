@@ -1,6 +1,7 @@
 return {
 	"OXY2DEV/markview.nvim",
 	lazy = true,
+  branch = 'main',
 	dependencies = {
 		"nvim-tree/nvim-web-devicons",
 	},

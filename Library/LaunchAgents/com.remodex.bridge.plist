@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.remodex.bridge</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/Cellar/node/25.8.2/bin/node</string>
+    <string>/Users/pwntester/mutable_node_modules/lib/node_modules/remodex/bin/remodex.js</string>
+    <string>run-service</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>WorkingDirectory</key>
+  <string>/Users/pwntester</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/Users/pwntester</string>
+    <key>PATH</key>
+    <string>/Users/pwntester/dotfiles/devcontainer/.config/devcontainer/scripts:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/pwntester/Library/pnpm:/Users/pwntester/dotfiles/devcontainer/.config/devcontainer/scripts:/Users/pwntester/.local/share/zinit/plugins/JanDeDobbeleer---oh-my-posh:/Users/pwntester/.local/share/zinit/polaris/bin:/Users/pwntester/.nix-profile/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/opt/gnu-sed/libexec/gnubin:/usr/local/sbin:/usr/local/share/npm/bin:/Users/pwntester/bin:/Users/pwntester/mutable_node_modules/bin:/Users/pwntester/.gem/ruby/3.0.0/bin:/Users/pwntester/.cargo/bin:/Users/pwntester/.local/bin:/Users/pwntester/src/github.com/xbow-engineering/team-security/shell:/Users/pwntester/src/github.com/xbow-engineering/team-security/scripts:/Users/pwntester/src/github.com/xbow-engineering/team-security/scripts/sast_prompting:/Applications/Ghostty.app/Contents/MacOS</string>
+    <key>REMODEX_DEVICE_STATE_DIR</key>
+    <string>/Users/pwntester/.remodex</string>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/Users/pwntester/.remodex/logs/bridge.stdout.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/pwntester/.remodex/logs/bridge.stderr.log</string>
+</dict>
+</plist>

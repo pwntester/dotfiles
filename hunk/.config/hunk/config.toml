@@ -1,0 +1,20 @@
+theme = "catppuccin-mocha"
+mode = "split"        # auto, split, stack
+vcs = "git"          # git, jj, sl
+watch = true
+exclude_untracked = false
+line_numbers = true
+wrap_lines = false
+agent_notes = true
+transparent_background = false
+
+
+[custom_theme]
+base = "catppuccin-macchiato"
+label = "My Theme"
+#accent = "#7fd1ff"
+#background = "#24273a"
+#panelAlt = "#FF33FF"
+#panel = "#10161d"
+#noteBorder = "#c49bff"
+

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# slack-term shim.
+#
+# Runs the pre-built Node bundle of `snomiao/slack-term` so callers don't need
+# `bun` on PATH. Auto-loads the user OAuth token from Pi's Slack MCP OAuth
+# store if the caller hasn't already exported one, so scripts and prompts can
+# just call `slack <cmd>` with no boilerplate.
+set -euo pipefail
+
+if [ -z "${SLACK_MCP_XOXP_TOKEN:-}" ]; then
+  tok_file="$HOME/.pi/agent/mcp-oauth/slack/tokens.json"
+  if [ -r "$tok_file" ]; then
+    tok=$(jq -r '.tokens.accessToken // ""' "$tok_file" 2>/dev/null || true)
+    if [ -n "$tok" ]; then
+      export SLACK_MCP_XOXP_TOKEN="$tok"
+    fi
+  fi
+fi
+
+exec /usr/bin/env node \
+  /Users/pwntester/mutable_node_modules/lib/node_modules/slack-term/dist/cli.js \
+  "$@"

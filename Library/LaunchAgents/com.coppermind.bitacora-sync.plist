@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PYTHONUNBUFFERED</key>
+		<string>1</string>
+	</dict>
+	<key>Label</key>
+	<string>com.coppermind.bitacora-sync</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/opt/python@3.14/bin/python3.14</string>
+		<string>/Users/pwntester/CopperMind/Areas/XBOW/dashboard/bitacora.py</string>
+		<string>--vault</string>
+		<string>/Users/pwntester/CopperMind</string>
+		<string>tick</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/Users/pwntester/CopperMind/Areas/XBOW/.state/bitacora-sync-error.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/pwntester/CopperMind/Areas/XBOW/.state/bitacora-sync.log</string>
+	<key>StartInterval</key>
+	<integer>60</integer>
+</dict>
+</plist>

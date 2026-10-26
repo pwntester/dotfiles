@@ -26,6 +26,25 @@ install_xterm_kitty_terminfo() {
   fi
 }
 
+prune_broken_zsh_completion_symlinks() {
+  local dir completion
+  local -a completion_dirs
+
+  completion_dirs=(
+    $fpath
+    /opt/homebrew/share/zsh/site-functions
+  )
+
+  for dir in ${(u)completion_dirs}; do
+    [[ -d "$dir" ]] || continue
+
+    for completion in "${dir}"/_*(N); do
+      [[ -L "$completion" && ! -e "$completion" ]] || continue
+      rm -f -- "$completion"
+    done
+  done
+}
+
 # HISTORY
 HISTSIZE=5000
 HISTFILE=~/.zsh_history
@@ -75,7 +94,7 @@ zinit wait lucid \
 
 # ZSH-COMPLETIONS
 zinit wait blockf lucid \
-  atload"zicompinit; zicdreplay; install_xterm_kitty_terminfo" \
+  atload"prune_broken_zsh_completion_symlinks; zicompinit; zicdreplay; install_xterm_kitty_terminfo" \
   light-mode for @zsh-users/zsh-completions
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'  # partial completion
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
@@ -107,13 +126,21 @@ zinit wait lucid \
   atload'source ~/.config/zsh/catppuccin_machiatto-zsh-syntax-highlighting.zsh' \
   light-mode for @zsh-users/zsh-syntax-highlighting
 
+# ZOXIDE
+eval "$(zoxide init zsh)"
+
 builtin source ~/.config/zsh/aliases.sh
 builtin source ~/.config/zsh/functions.sh
 
-eval "$(zoxide init zsh)"
-
-# Worktrunk
-if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
-
 # Auto-load devcontainer utilities
 load_devcontainer
+
+# pnpm
+export PNPM_HOME="/Users/pwntester/Library/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME:"*) ;;
+  *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
+# pnpm end
+
+source ~/.safe-chain/scripts/init-posix.sh # Safe-chain Zsh initialization script

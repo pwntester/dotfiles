@@ -2,8 +2,10 @@
   description = "Pwntester nix-darwin system flake";
 
   inputs = {
-    nixpkgs = {
-      url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    brew-src = {
+      url = "github:Homebrew/brew";
+      flake = false;
     };
     nix-darwin = {
       url = "github:LnL7/nix-darwin";
@@ -15,38 +17,42 @@
     };
     nix-homebrew = {
       url = "github:zhaofengli-wip/nix-homebrew";
+      inputs.brew-src.follows = "brew-src";
     };
   };
 
-  outputs = inputs@{ self, nix-darwin, nixpkgs, nix-homebrew }:
+  outputs = { self, nix-darwin, nixpkgs, nix-homebrew, ... }:
   let
     configuration = { pkgs, config, ... }: {
       # List packages installed in system profile. To search by name, run:
       # $ nix-env -qaP | grep wget
-      environment.systemPackages = with pkgs; [ 
+      environment.systemPackages = with pkgs; [
         bzip2
-	      ffmpeg
+        ffmpeg
         imagemagick
         mkalias # Needed to make nix gui apps available to spotlight/raycast
         interactsh # Not available in brew
+        postgresql_18 # Provides psql in /run/current-system/sw/bin for gh xbow rds
+        uv
       ];
-
 
       homebrew = {
         enable = true;
-        taps = [
-          "FelixKratz/formulae"
-        ];
         brews = [
+          {
+            name = "node@22"; # Pin Node.js 22 LTS (ctf-solver requires >=22 <26)
+            link = "overwrite";
+            conflicts_with = [ "node" ];
+          }
+          "yt-dlp"
           "awscli"
           "docker-credential-helper-ecr"
-          "mas" # To search the AppStore for App Ids with `mas search <App Name>`
-          "sketchybar"
-          "qemu"
           "graphviz"
           "switchaudio-osx"
           "bzip2"
           "ffmpeg"
+          "gnu-sed"
+          "just"
           "imagemagick"
           "sqlmap"
           "neovim"
@@ -64,6 +70,7 @@
           "fzf"
           "eza"
           "tree"
+          "tree-sitter"
           "broot"
           "lazygit"
           "sesh"
@@ -75,55 +82,51 @@
           "stylua"
           "stow"
           "docker"
-          "nuclei"
+          "docker-compose"
+          "colima"
           "nmap"
-          "devcontainer"
-          "max-sixty/worktrunk/wt"
-          "gemini-cli"
+          "uv"
+          "prettier"
+          "television"
+          "marp-cli"
+          "agavra/tap/tuicr"
+          "herdr"
+          "qpdf"
         ];
         casks = [
-          "utm" # Universal Tunneling Machine (VMs)
-          "blackhole-16ch"
-          "virtualbox"
-          "ngrok"
           "caffeine"
-          "burp-suite-professional"
-          "docker-desktop"
+          "burp-suite"
           "claude-code"
-          "copilot-cli"
+          "codex"
           "the-unarchiver"
           "google-drive"
           "google-chrome"
           "microsoft-edge"
           "zoom"
- 	        "elgato-camera-hub"
+          "elgato-camera-hub"
           "ghostty"
           "font-source-code-pro"
           "font-hack-nerd-font"
-          "synology-drive"
           "tailscale-app"
           "rectangle"
           "karabiner-elements"
-          "msty"
-          "granola"
-          "intellij-idea"
+          "anarlog"
           "mitmproxy"
           "1password"
-          "discord"
           "obsidian"
-          "ollama-app"
+          {
+            name = "ollama-app";
+            greedy = true; # Upgrade even though the cask declares auto_updates.
+          }
           "raycast"
           "slack"
           "visual-studio-code"
           "codeql"
-          "loupedeck"
+          #"loupedeck"
+          "microsoft-teams"
+          "gcloud-cli"
+          "openvpn-connect"
         ];
-	      # masApps disabled due to mas CLI limitations on newer macOS versions
-        # Install these manually from the App Store if needed
-        # masApps = {
-	      #   "Things3" = 904280696;
-        #   "Perplexity" = 6714467650;
-        # };
         # remove brew apps installed outside nix when rebuilding
         # Note: loupedeck uses manual installer and must be upgraded with: brew upgrade --cask loupedeck
         onActivation.cleanup = "zap";
@@ -131,10 +134,10 @@
         onActivation.autoUpdate = true;
         onActivation.upgrade = true;
       };
-	
+
       fonts.packages = with pkgs; [
-	      nerd-fonts.jetbrains-mono
-	      nerd-fonts.monaspace
+        nerd-fonts.jetbrains-mono
+        nerd-fonts.monaspace
       ];
 
       nix.settings.experimental-features = "nix-command flakes";
@@ -153,76 +156,108 @@
 
         defaults = {
           CustomUserPreferences = {
+            NSGlobalDomain = {
+              # Keep the menu bar visible on the desktop, but hide it in full-screen spaces.
+              AppleMenuBarVisibleInFullscreen = false;
+            };
             "com.knollsoft.Rectangle" = {
-              screenEdgeGapTop = 35;
+              # Let Rectangle use macOS's dynamic visible frame. macOS already excludes
+              # the visible menu bar, so a fixed top gap wastes or obscures space.
+              screenEdgeGapTop = 0;
               screenEdgeGapBottom = 0;
               screenEdgeGapLeft = 0;
               screenEdgeGapRight = 0;
             };
           };
           NSGlobalDomain = {
-            _HIHideMenuBar = true;
+            _HIHideMenuBar = false;
             NSAutomaticWindowAnimationsEnabled = false; # Reduce motion
           };
         };
-        
-        # defaults = {
-        #   LaunchServices = {
-        #     LSQuarantine = false;
-        #   };
-        #
-        #   NSGlobalDomain = {
-        #     AppleInterfaceStyle = "Dark";
-        #     AppleICUForce24HourTime = true;
-        #     AppleShowAllExtensions = true;
-        #     ApplePressAndHoldEnabled = false;
-        #
-        #     # 120, 90, 60, 30, 12, 6, 2
-        #     KeyRepeat = 2;
-        #
-        #     # 120, 94, 68, 35, 25, 15
-        #     InitialKeyRepeat = 15;
-        #
-        #     "com.apple.mouse.tapBehavior" = 1;
-        #     "com.apple.sound.beep.volume" = 0.0;
-        #     "com.apple.sound.beep.feedback" = 0;
-        #   };
-        #
-        #   dock = {
-        #     autohide = true;
-        #     show-recents = false;
-        #     launchanim = true;
-        #     orientation = "right";
-        #     tilesize = 48;
-        #     mru-spaces = false;
-        #   };
-        #
-        #   finder = {
-        #     AppleShowAllExtensions = true;
-        #    FXPreferredViewStyle = "clmv";
-        #     _FXShowPosixPathInTitle = false;
-        #   };
-        #
-        #   loginwindow = {
-        #     GuestEnabled = false;
-        #     LoginwindowText = "pwntester";
-        #   };
-        #
-        #   screencapture = {
-        #     location = "~/Pictures/screenshots";
-        #   };
-        #
-        #   trackpad = {
-        #     Clicking = true;
-        #     TrackpadThreeFingerDrag = true;
-        #   };
-        # };
 
         keyboard = {
           enableKeyMapping = true;
           remapCapsLockToControl = true;
         };
       };
+
+      launchd.user.agents.colima = {
+        path = [ "/opt/homebrew/bin" "/usr/bin" "/bin" "/usr/sbin" "/sbin" ];
+        script = ''
+          set -eu
+
+          if /opt/homebrew/bin/colima status >/dev/null 2>&1; then
+            echo "Colima already running" >&2
+            exit 0
+          fi
+
+          exec /opt/homebrew/bin/colima start --vm-type vz --mount-type virtiofs --cpu 4 --memory 8${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isAarch64 " --vz-rosetta"}
+        '';
+        serviceConfig = {
+          RunAtLoad = true;
+          StandardOutPath = "/tmp/colima.out.log";
+          StandardErrorPath = "/tmp/colima.err.log";
+        };
+      };
+
+      system.activationScripts.installRosetta.text = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isAarch64 ''
+        set -eu
+        if ! /usr/bin/pgrep -q oahd; then
+          echo "Installing Rosetta 2..." >&2
+          /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+        fi
+      '';
+
+      system.activationScripts.postActivation.text = pkgs.lib.mkAfter ''
+        set -eu
+        export PATH="/opt/homebrew/opt/node@22/bin:/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
+
+        run_as_primary_user() {
+          sudo --preserve-env=PATH --user=${config.system.primaryUser} --set-home "$@"
+        }
+
+        # Keep the generic Homebrew node/npm shims pinned to Node 22 so tools
+        # like pnpm that use `#!/usr/bin/env node` do not pick up a newer Node
+        # from a transient `node` formula install. These Homebrew commands must
+        # run as the Homebrew-owning user, even though activation itself runs as root.
+        run_as_primary_user /opt/homebrew/bin/brew unlink node >/dev/null 2>&1 || true
+        run_as_primary_user /opt/homebrew/bin/brew link --overwrite --force node@22
+
+        # Python tools using uv
+        echo "Installing uv tools..." >&2
+
+        install_uv_tool() {
+          package="$1"
+          echo "Installing uv tool: $package" >&2
+          if ! run_as_primary_user /opt/homebrew/bin/uv tool install --upgrade "$package"; then
+            echo "Failed to install uv tool: $package" >&2
+            exit 1
+          fi
+        }
+
+        #install_uv_tool openshell
+        #install_uv_tool "headroom-ai[all]"
+
+        # NPM global packages
+        echo "Installing global npm packages..." >&2
+
+        install_npm_global() {
+          package="$1"
+          echo "Installing npm global: $package" >&2
+          if ! run_as_primary_user /opt/homebrew/opt/node@22/bin/npm install -g "$package"; then
+            echo "Failed to install npm global: $package" >&2
+            exit 1
+          fi
+        }
+
+        install_npm_global pnpm
+        install_npm_global tree-sitter-cli
+        install_npm_global @earendil-works/pi-coding-agent
+        install_npm_global @playwright/cli
+        install_npm_global @kitschpatrol/tldraw-cli
+        install_npm_global lavish-axi@0.1.83 # Includes the Lavish agent skill used by Pi
+        install_npm_global slack-term
+      '';
 
       # Create symlinks so we can launch apps from Spotlight
       system.activationScripts.applications.text = let
@@ -233,13 +268,14 @@
         };
       in
         pkgs.lib.mkForce ''
+        set -eu
         # Set up applications.
         echo "setting up /Applications..." >&2
         rm -rf /Applications/Nix\ Apps
         mkdir -p /Applications/Nix\ Apps
-        find ${env}/Applications -maxdepth 1 -type l -exec readlink '{}' + |
+        /usr/bin/find ${env}/Applications -maxdepth 1 -type l -exec /usr/bin/readlink '{}' + |
         while read -r src; do
-          app_name=$(basename "$src")
+          app_name=$(/usr/bin/basename "$src")
           echo "copying $src" >&2
           ${pkgs.mkalias}/bin/mkalias "$src" "/Applications/Nix Apps/$app_name"
         done
@@ -249,10 +285,10 @@
     };
   in
   {
-    # Build darwin flake using:
-    # $ darwin-rebuild build --flake .#xbow
+    # Activate darwin flake using:
+    # $ darwin-rebuild switch --flake .#xbow
     darwinConfigurations."xbow" = nix-darwin.lib.darwinSystem {
-      modules = [ 
+      modules = [
         configuration
         nix-homebrew.darwinModules.nix-homebrew
         {
@@ -266,7 +302,5 @@
         }
       ];
     };
-
-    # darwinPackages = self.darwinConfigurations."xbow".pkgs;
   };
 }

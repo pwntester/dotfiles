@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PYTHONUNBUFFERED</key>
+		<string>1</string>
+	</dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>com.coppermind.briefing</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/opt/python@3.14/bin/python3.14</string>
+		<string>/Users/pwntester/CopperMind/Areas/XBOW/dashboard/server.py</string>
+		<string>--port</string>
+		<string>8787</string>
+		<string>--public-origin</string>
+		<string>https://macbook-pro-de-alvaro.tailf331da.ts.net</string>
+		<string>--tailscale-user</string>
+		<string>alvaro@xbow.com</string>
+		<string>--proxy</string>
+		<string>https://ds1522.tail8c9de.ts.net:8443</string>
+		<string>pwntester@github</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/Users/pwntester/CopperMind/Areas/XBOW/.state/briefing-server-error.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/pwntester/CopperMind/Areas/XBOW/.state/briefing-server.log</string>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>WorkingDirectory</key>
+	<string>/Users/pwntester/CopperMind/Areas/XBOW/dashboard</string>
+</dict>
+</plist>

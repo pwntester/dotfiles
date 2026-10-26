@@ -1,0 +1,31 @@
+[metadata]
+name = "repos"
+requirements = ["fd"]
+description = """
+A channel to select from repositories in ~/src/github.com.
+
+Lists all directories at depth 2 (org/repo) under ~/src/github.com
+and allows you to cd into them or open them in your editor.
+"""
+
+[source]
+command = "fd . ~/src/github.com -t d --exact-depth 2"
+display = "{split:/:-2|join:/}"
+
+[preview]
+command = "cd '{}' && git log -n 200 --pretty=medium --all --graph --color 2>/dev/null || ls -la '{}'"
+
+[keybindings]
+enter = "actions:cd"
+ctrl-e = "actions:edit"
+
+[actions.cd]
+description = "Open a new shell in the selected repository"
+command = "cd '{}' && $SHELL"
+mode = "execute"
+
+[actions.edit]
+description = "Open the repository in editor"
+command = "${EDITOR:-vim} '{}'"
+shell = "bash"
+mode = "execute"

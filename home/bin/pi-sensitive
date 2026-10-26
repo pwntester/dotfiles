@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Run pi with in-memory sessions and RAM-backed temp/session storage.
+# On macOS this creates a temporary RAM disk and ejects it on exit.
+# On Linux it uses /dev/shm when available.
+
+DEFAULT_SIZE_MB="${PI_SENSITIVE_RAMDISK_MB:-512}"
+PI_BIN="${PI_SENSITIVE_BIN:-pi}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SENSITIVE_EXTENSION="$SCRIPT_DIR/.pi/pi-sensitive-extension.ts"
+MCP_EXTENSION="${PI_SENSITIVE_MCP_EXTENSION:-$HOME/.pi/agent/npm/node_modules/pi-mcp-adapter/index.ts}"
+DEFAULT_EXTRA_SKILLS="$HOME/src/github.com/xbow-engineering/xbow-ai-debugger/skills"
+EXTRA_SKILLS="${PI_SENSITIVE_EXTRA_SKILLS-$DEFAULT_EXTRA_SKILLS}"
+DEFAULT_EXTRA_PROMPTS="$HOME/src/github.com/xbow-engineering/xbow-ai-debugger/commands"
+EXTRA_PROMPTS="${PI_SENSITIVE_EXTRA_PROMPTS-$DEFAULT_EXTRA_PROMPTS}"
+DEVICE=""
+ROOT=""
+
+usage() {
+  cat <<'EOF'
+Usage: pi-sensitive [pi args...]
+
+Environment:
+  PI_SENSITIVE_RAMDISK_MB   RAM disk size in MiB on macOS (default: 512)
+  PI_SENSITIVE_BIN          pi executable to run (default: pi)
+  PI_SENSITIVE_EXTRA_SKILLS  Colon-separated skill files/directories to load.
+                             Defaults to the xbow-ai-debugger repo skills dir
+                             when present.
+  PI_SENSITIVE_EXTRA_PROMPTS Colon-separated prompt-template files/directories
+                             to load. Defaults to the xbow-ai-debugger repo
+                             commands dir when present.
+
+This wrapper always forces:
+  --no-session
+  -e <pi-mcp-adapter>
+  -e <pi-sensitive extension>
+  PI_CODING_AGENT_SESSION_DIR=<RAM-backed path>
+  TMPDIR/TMP/TEMP=<RAM-backed path>
+
+Refused flags:
+  -c, --continue, -r, --resume, --session, --fork, --session-dir
+EOF
+}
+
+cleanup() {
+  local status="${1:-$?}"
+  trap - EXIT INT TERM HUP
+
+  if [[ -n "$ROOT" && -d "$ROOT" ]]; then
+    rm -rf "$ROOT/tmp" "$ROOT/sessions" 2>/dev/null || true
+  fi
+
+  if [[ -n "$DEVICE" ]]; then
+    hdiutil detach "$DEVICE" -force >/dev/null 2>&1 || diskutil eject "$DEVICE" >/dev/null 2>&1 || true
+  elif [[ -n "$ROOT" && -d "$ROOT" ]]; then
+    rm -rf "$ROOT" 2>/dev/null || true
+  fi
+
+  exit "$status"
+}
+
+trap 'cleanup $?' EXIT
+trap 'cleanup 130' INT HUP
+trap 'cleanup 143' TERM
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+  usage
+  exit 0
+fi
+
+if [[ ! -f "$SENSITIVE_EXTENSION" ]]; then
+  echo "pi-sensitive: missing extension at $SENSITIVE_EXTENSION" >&2
+  exit 1
+fi
+
+if [[ ! -f "$MCP_EXTENSION" ]]; then
+  echo "pi-sensitive: missing MCP adapter extension at $MCP_EXTENSION" >&2
+  exit 1
+fi
+
+for arg in "$@"; do
+  case "$arg" in
+    -c|--continue|-r|--resume|--session|--fork|--session-dir)
+      echo "pi-sensitive: refusing session-related flag '$arg' (wrapper enforces ephemeral mode)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+case "$(uname -s)" in
+  Darwin)
+    SIZE_MB="$DEFAULT_SIZE_MB"
+    if ! [[ "$SIZE_MB" =~ ^[0-9]+$ ]] || [[ "$SIZE_MB" -le 0 ]]; then
+      echo "pi-sensitive: PI_SENSITIVE_RAMDISK_MB must be a positive integer" >&2
+      exit 2
+    fi
+
+    VOLUME_NAME="PI_SENSITIVE_$(uuidgen | tr '[:upper:]' '[:lower:]' | cut -d- -f1)"
+    SECTORS=$(( SIZE_MB * 2048 ))
+    DEVICE="$(hdiutil attach -nomount "ram://$SECTORS" | awk 'NR==1{print $1}')"
+    DEVICE="${DEVICE//$'\n'/}"
+    DEVICE="${DEVICE//$'\r'/}"
+    if [[ -z "$DEVICE" ]]; then
+      echo "pi-sensitive: failed to create RAM disk device" >&2
+      exit 1
+    fi
+
+    diskutil erasevolume HFS+ "$VOLUME_NAME" "$DEVICE" >/dev/null
+    ROOT="/Volumes/$VOLUME_NAME"
+    ;;
+  Linux)
+    ROOT="/dev/shm/pi-sensitive-$USER-$$"
+    mkdir -p "$ROOT"
+    ;;
+  *)
+    echo "pi-sensitive: unsupported platform '$(uname -s)'" >&2
+    exit 1
+    ;;
+esac
+
+mkdir -p "$ROOT/tmp" "$ROOT/sessions"
+
+export TMPDIR="$ROOT/tmp"
+export TMP="$ROOT/tmp"
+export TEMP="$ROOT/tmp"
+export PI_CODING_AGENT_SESSION_DIR="$ROOT/sessions"
+export PI_SENSITIVE_MODE=1
+
+printf 'pi-sensitive: TMPDIR=%s\n' "$TMPDIR" >&2
+printf 'pi-sensitive: PI_CODING_AGENT_SESSION_DIR=%s\n' "$PI_CODING_AGENT_SESSION_DIR" >&2
+if [[ -n "$DEVICE" ]]; then
+  printf 'pi-sensitive: RAM disk device=%s\n' "$DEVICE" >&2
+fi
+
+PI_ARGS=(--no-session -e "$MCP_EXTENSION" -e "$SENSITIVE_EXTENSION")
+if [[ -n "$EXTRA_SKILLS" ]]; then
+  OLD_IFS="$IFS"
+  IFS=':'
+  read -r -a EXTRA_SKILL_PATHS <<< "$EXTRA_SKILLS"
+  IFS="$OLD_IFS"
+  for skill_path in "${EXTRA_SKILL_PATHS[@]}"; do
+    if [[ -n "$skill_path" && -e "$skill_path" ]]; then
+      PI_ARGS+=(--skill "$skill_path")
+      printf 'pi-sensitive: loading skills from %s\n' "$skill_path" >&2
+    fi
+  done
+fi
+if [[ -n "$EXTRA_PROMPTS" ]]; then
+  OLD_IFS="$IFS"
+  IFS=':'
+  read -r -a EXTRA_PROMPT_PATHS <<< "$EXTRA_PROMPTS"
+  IFS="$OLD_IFS"
+  for prompt_path in "${EXTRA_PROMPT_PATHS[@]}"; do
+    if [[ -n "$prompt_path" && -e "$prompt_path" ]]; then
+      PI_ARGS+=(--prompt-template "$prompt_path")
+      printf 'pi-sensitive: loading prompt templates from %s\n' "$prompt_path" >&2
+    fi
+  done
+fi
+
+set +e
+"$PI_BIN" "${PI_ARGS[@]}" "$@"
+status=$?
+set -e
+
+exit "$status"

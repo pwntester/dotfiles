@@ -61,15 +61,15 @@ define({ "BufEnter" }, {
     if vim.bo.ft == "markdown" then
       vim.lsp.handlers["textDocument/publishDiagnostics"] = function() end
     else
-      vim.lsp.handlers["textDocument/publishDiagnostics"] = vim.lsp.with(vim.lsp.diagnostic.on_publish_diagnostics, {
-        signs = true,
-        update_in_insert = false,
-        underline = true,
-        virtual_text = {
-          spacing = 4,
-          prefix = "»",
-        },
-      })
+      -- vim.lsp.handlers["textDocument/publishDiagnostics"] = vim.lsp.with(vim.lsp.diagnostic.on_publish_diagnostics, {
+      --   signs = true,
+      --   update_in_insert = false,
+      --   underline = true,
+      --   virtual_text = {
+      --     spacing = 4,
+      --     prefix = "»",
+      --   },
+      -- })
     end
   end,
 })

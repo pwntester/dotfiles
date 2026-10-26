@@ -1,0 +1,154 @@
+onboarding = false
+
+[keys]
+prefix = "ctrl+b"
+
+# Ghostty Cmd+T sends Ctrl+B, c → create workspace
+new_workspace = "prefix+c"
+
+# Ghostty Cmd+1–9 sends Ctrl+B, 1–9 → switch workspace
+switch_workspace = "prefix+1..9"
+
+# Move Herdr's tab bindings out of the way
+new_tab = "prefix+shift+c"
+switch_tab = "prefix+alt+1..9"
+# Free prefix+shift+t for Ghostty Cmd+S / the Sesh picker.
+rename_tab = "prefix+alt+t"
+
+# Match tmux's split behavior
+split_vertical = "prefix+%"      # Side by side
+split_horizontal = 'prefix+"'    # Top and bottom
+
+# Keep prefix navigation as a fallback; Smart Splits handles Ctrl+H/J/K/L below.
+# prefix+l is reserved for the existing Pi response reader.
+focus_pane_left = "prefix+h"
+focus_pane_down = "prefix+j"
+focus_pane_up = "prefix+k"
+focus_pane_right = "prefix+alt+l"
+
+[[keys.command]]
+key = "prefix+l"
+type = "popup"
+command = "~/.local/bin/pi-last-response-popup"
+description = "Read Pi's last response"
+width = "90%"
+height = "90%"
+
+# Smart Splits: navigate Neovim windows first, then cross into Herdr panes.
+[[keys.command]]
+key = "ctrl+h"
+type = "plugin_action"
+command = "smart-splits.nvim.left"
+description = "Navigate left (Neovim/Herdr)"
+
+[[keys.command]]
+key = "ctrl+j"
+type = "plugin_action"
+command = "smart-splits.nvim.down"
+description = "Navigate down (Neovim/Herdr)"
+
+[[keys.command]]
+key = "ctrl+k"
+type = "plugin_action"
+command = "smart-splits.nvim.up"
+description = "Navigate up (Neovim/Herdr)"
+
+[[keys.command]]
+key = "ctrl+l"
+type = "plugin_action"
+command = "smart-splits.nvim.right"
+description = "Navigate right (Neovim/Herdr)"
+
+# Smart resize: let Neovim handle its splits; otherwise resize the Herdr pane.
+[[keys.command]]
+key = "alt+h"
+type = "shell"
+command = "bash ~/.config/herdr/scripts/smart-resize.sh left"
+description = "Resize left (Neovim/Herdr)"
+
+[[keys.command]]
+key = "alt+j"
+type = "shell"
+command = "bash ~/.config/herdr/scripts/smart-resize.sh down"
+description = "Resize down (Neovim/Herdr)"
+
+[[keys.command]]
+key = "alt+k"
+type = "shell"
+command = "bash ~/.config/herdr/scripts/smart-resize.sh up"
+description = "Resize up (Neovim/Herdr)"
+
+[[keys.command]]
+key = "alt+l"
+type = "shell"
+command = "bash ~/.config/herdr/scripts/smart-resize.sh right"
+description = "Resize right (Neovim/Herdr)"
+
+# Ghostty Cmd+S sends Ctrl+B, Shift+T.
+[[keys.command]]
+key = "prefix+shift+t"
+type = "plugin_action"
+command = "fullerzz.sesh.open-picker"
+description = "Open Sesh workspace picker"
+
+[[keys.command]]
+key = "prefix+shift+b"
+type = "plugin_action"
+command = "fullerzz.sesh.last"
+description = "Switch to previous workspace"
+
+# Annotate: terminal selections and feedback.
+[[keys.command]]
+key = "prefix+a"
+type = "plugin_action"
+command = "annotate.capture"
+description = "Annotate selected text"
+
+[[keys.command]]
+key = "prefix+shift+a"
+type = "plugin_action"
+command = "annotate.copy-context"
+description = "Copy annotations as context"
+
+[[keys.command]]
+key = "prefix+ctrl+a"
+type = "plugin_action"
+command = "annotate.copy-archive"
+description = "Copy and archive annotations"
+
+[[keys.command]]
+key = "prefix+ctrl+v"
+type = "plugin_action"
+command = "annotate.paste-archive"
+description = "Paste annotations into agent input and archive (do not send)"
+
+[[keys.command]]
+key = "prefix+ctrl+s"
+type = "plugin_action"
+command = "annotate.send-archive"
+description = "Send annotations to agent and archive"
+
+[[keys.command]]
+key = "prefix+m"
+type = "plugin_action"
+command = "annotate.manage"
+description = "Manage annotations"
+
+# Keep prefix+o for Herdr's notification target; use Alt+O for documents.
+[[keys.command]]
+key = "prefix+alt+o"
+type = "plugin_action"
+command = "annotate.open"
+description = "Review documents in current folder"
+
+[[keys.command]]
+key = "prefix+shift+o"
+type = "plugin_action"
+command = "annotate.last"
+description = "Review agent's recent replies"
+
+[[keys.command]]
+key = "prefix+ctrl+o"
+type = "plugin_action"
+command = "annotate.last-newest"
+description = "Review agent's newest reply"

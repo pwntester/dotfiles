@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Send a Slack DM to Alvaro (U085DRAUDE1) using slack-term's two-step
+# confirm-hash gate. Extracts the confirm code from the first-pass output and
+# re-invokes with `--code=` to actually send.
+#
+# Usage:
+#   slack-dm-self "message body"
+#   printf 'multi\nline\nbody' | slack-dm-self -
+set -euo pipefail
+
+if [ "${1:-}" = "-" ]; then
+  message=$(cat)
+else
+  message="${1:?usage: slack-dm-self MESSAGE (or - to read stdin)}"
+fi
+
+SLACK="$HOME/bin/slack"
+USER_ID="U085DRAUDE1"
+
+# Step 1: get the confirm code. slack-term prints preview to stderr but the
+# `Rerun with --code=XXXX` line lands on stdout in current builds. Grep both.
+out=$("$SLACK" send '@self' "$message" --user-id "$USER_ID" 2>&1 || true)
+code=$(printf '%s\n' "$out" \
+  | grep -oE 'Rerun with --code=[A-Za-z0-9]+' \
+  | tail -1 \
+  | sed 's/Rerun with --code=//')
+
+if [ -z "$code" ]; then
+  echo "slack-dm-self: could not extract confirm code. Full output:" >&2
+  printf '%s\n' "$out" >&2
+  exit 2
+fi
+
+# Step 2: actually send.
+exec "$SLACK" send '@self' "$message" --user-id "$USER_ID" --code="$code"

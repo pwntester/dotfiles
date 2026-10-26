@@ -1,0 +1,49 @@
+#!/bin/bash
+#
+# Manage a macOS RAM disk at /Volumes/RAMDISK.
+#
+# Usage:
+#   ramdisk [size_mb]   Create a RAM disk (default: 256 MB)
+#   ramdisk eject       Eject the RAM disk and destroy all data
+#
+
+set -euo pipefail
+
+MOUNT_POINT="/Volumes/RAMDISK"
+
+eject_ramdisk() {
+  if mount | grep -q "$MOUNT_POINT"; then
+    diskutil eject "$MOUNT_POINT" > /dev/null
+    echo "Ejected $MOUNT_POINT"
+  else
+    echo "No RAM disk mounted at $MOUNT_POINT"
+    exit 1
+  fi
+}
+
+create_ramdisk() {
+  local size_mb="${1:-256}"
+
+  if mount | grep -q "$MOUNT_POINT"; then
+    echo "RAM disk already mounted at $MOUNT_POINT"
+    df -h "$MOUNT_POINT"
+    exit 0
+  fi
+
+  local sectors=$(( size_mb * 2048 ))
+  local device
+  device=$(hdiutil attach -nomount "ram://$sectors")
+  device=$(echo "$device" | xargs)
+
+  diskutil erasevolume HFS+ "RAMDISK" "$device" > /dev/null
+  echo "Created ${size_mb}MB RAM disk at $MOUNT_POINT"
+}
+
+case "${1:-}" in
+  eject)
+    eject_ramdisk
+    ;;
+  *)
+    create_ramdisk "$@"
+    ;;
+esac

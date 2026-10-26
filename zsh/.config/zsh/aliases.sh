@@ -7,3 +7,4 @@ alias db='gh qldb'
 alias ai='llm'
 alias la="eza --icons=always"
 alias qm='{ read d && eval $(xbow-bm qm $d); } <<<'
+alias wt='workmux'

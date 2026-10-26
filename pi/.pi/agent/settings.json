@@ -1,0 +1,18 @@
+{
+  "defaultModel": "gpt-6-astra",
+  "defaultProvider": "openai",
+  "lastChangelogVersion": "1.4.0",
+  "packages": [
+    "npm:pi-subagents@0.74.0",
+    "npm:@ollama/pi-web-search@0.0.5",
+    "../../src/github.com/pwntester/pi-scheduler"
+  ],
+  "skills": [
+    "~/src/github.com/xbow-engineering/xbow-developer-skills/skills",
+    "~/mutable_node_modules/lib/node_modules/lavish-axi/skills/lavish"
+  ],
+  "theme": "catppuccin-mocha",
+  "defaultThinkingLevel": "xhigh",
+  "quietStartup": true,
+  "hideThinkingBlock": true
+}

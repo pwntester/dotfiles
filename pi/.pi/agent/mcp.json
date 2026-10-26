@@ -1,0 +1,38 @@
+{
+  "mcpServers": {
+    "things": {
+      "type": "stdio",
+      "command": "/opt/homebrew/bin/uv",
+      "args": [
+        "run",
+        "--directory",
+        "/Users/pwntester/src/github.com/hald/things-mcp",
+        "python",
+        "things_server.py"
+      ],
+      "env": {}
+    },
+    "xbow": {
+      "type": "stdio",
+      "command": "/Users/pwntester/.local/bin/xbow-mcp",
+      "args": [
+        "--bm-required",
+        "--bm-backend",
+        "larch-k8s-0-prod"
+      ],
+      "env": {
+        "XBOW_API_KEY": "${XBOW_API_KEY}"
+      }
+    },
+    "notion": {
+      "type": "http",
+      "url": "https://mcp.notion.com/mcp"
+    },
+    "incident_io": {
+      "command": "/Users/pwntester/.incidentio/incident",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

@@ -10,6 +10,53 @@ config/nvim/spell/en.utf-8.spl
 config/nvim/spell/en.utf-8.sug
 config/nvim/plugin/packer_compiled.lua
 
-# Ignore secrets directory if accidentally placed in repo
+# Private credentials (including ~/.config/secrets, which points into this repo)
 .config/secrets/
 **/secrets/
+.env
+.env.*
+!.env.example
+/gh/.config/gh/hosts.yml*
+/loupedeck/.loupedeck/homeassistant/homeassistant.json
+
+# Backups and logs can contain credentials or private terminal output.
+*.bak
+*.bak-*
+*.backup
+*.backup-*
+*.log
+*.log.*
+
+# Pi: version configuration and authored resources, never runtime state.
+/pi/.pi/agent/*
+!/pi/.pi/agent/settings.json
+!/pi/.pi/agent/keybindings.json
+!/pi/.pi/agent/models.json
+!/pi/.pi/agent/mcp.json
+!/pi/.pi/agent/mcp-adapter.json
+!/pi/.pi/agent/extensions/
+!/pi/.pi/agent/prompts/
+!/pi/.pi/agent/skills/
+!/pi/.pi/agent/themes/
+
+# Copilot downloads, conversation history, and IDE state
+/copilot/.copilot/
+
+# Gemini: keep preferences, not OAuth credentials or account/session state.
+/gemini/.gemini/*
+!/gemini/.gemini/settings.json
+
+# Herdr: keep settings, scripts, and plugin declarations.
+/herdr/.config/herdr/*
+!/herdr/.config/herdr/config.toml
+!/herdr/.config/herdr/scripts/
+!/herdr/.config/herdr/plugins.json
+
+# Installed plugins are managed by the applications, not Git submodules.
+/tmux/.config/tmux/plugins/
+
+# Generated UI state may include private repository metadata.
+/lazygit/.config/lazygit/github_pull_requests.json
+/lazygit/.config/lazygit/state.yml
+/hunk/.config/hunk/state.json
+/zsh/.config/zsh/.omx/

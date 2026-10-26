@@ -1,1 +1,8 @@
-/Users/pwntester/src/github.com/xbow-engineering/xbow-benchmark-manager/bin/xbow-bm.sh
+#!/bin/bash
+
+set -euo pipefail
+
+# The legacy xbow-bm-larch endpoint is out of date and scheduled for removal.
+# Route the familiar larch-bm command to the Kubernetes primary instead.
+export XBOW_BM_ENDPOINT="${XBOW_BM_ENDPOINT:-https://xbow-bm-larch-k8s-0.xbow-benchmark-manager.larch.eng.xbow.com}"
+exec "$HOME/src/github.com/xbow-engineering/xbow-benchmark-manager/bin/xbow-bm.sh" "$@"

@@ -29,14 +29,19 @@ copy-on-select = true
 # macos-titlebar-style = tabs
 
 # TMUX integration considering that my leader key is ctrl + b
-# new tab
+# CMD-T: new tab
 keybind = cmd+t=text:\x02c
-# tmux sesh
-keybind = cmd+k=text:\x02T
-# tmux floax
-keybind = cmd+f=text:\x02p
-# lazygit/gitui
+# CMD-S: tmux sesh
+keybind = cmd+s=text:\x02T
+# CMD-F: tmux floax
+keybind = cmd+f=text:\x02f
+# CMD-G: lazygit
 keybind = cmd+g=text:\x02g
+# CMD-L: Pi Last Response
+keybind = cmd+l=text:\x02l
+# CMD-P: Claude finder
+#keybind = cmd+p=text:\x02p
+
 # Rename a tmux window on Cmd+r in tmux it is Ctrl+b+,
 keybind = cmd+r=text:\x02\x2c
 # Split the window horizontally on Cmd+minus in tmux it is Ctrl+b+"
@@ -44,7 +49,6 @@ keybind = cmd+r=text:\x02\x2c
 # Split the window vertically on Cmd+backslash in tmux it is Ctrl+b+%
 #keybind = cmd+Backslash=text:\x02\x25
 # tab
-keybind = shift+Enter=text:\x1b\r
 keybind = cmd+Digit1=text:\x021
 keybind = cmd+Digit2=text:\x022
 keybind = cmd+Digit3=text:\x023
@@ -54,4 +58,3 @@ keybind = cmd+Digit6=text:\x026
 keybind = cmd+Digit7=text:\x027
 keybind = cmd+Digit8=text:\x028
 keybind = cmd+Digit9=text:\x029
-keybind = shift+enter=text:\x1b\r

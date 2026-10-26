@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PI_BIN="${PI_HEADROOM_BIN:-pi}"
+HEADROOM_BIN="${PI_HEADROOM_PROXY_BIN:-headroom}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HEADROOM_EXTENSION="${PI_HEADROOM_EXTENSION:-$SCRIPT_DIR/.pi/pi-headroom-extension.ts}"
+MCP_EXTENSION="${PI_HEADROOM_MCP_EXTENSION:-$HOME/.pi/agent/npm/node_modules/pi-mcp-adapter/index.ts}"
+DEFAULT_EXTRA_SKILLS="$HOME/src/github.com/xbow-engineering/xbow-ai-debugger/skills"
+EXTRA_SKILLS="${PI_HEADROOM_EXTRA_SKILLS-$DEFAULT_EXTRA_SKILLS}"
+DEFAULT_EXTRA_PROMPTS="$HOME/src/github.com/xbow-engineering/xbow-ai-debugger/commands"
+EXTRA_PROMPTS="${PI_HEADROOM_EXTRA_PROMPTS-$DEFAULT_EXTRA_PROMPTS}"
+
+PROXY_HOST="${PI_HEADROOM_HOST:-127.0.0.1}"
+PROXY_PORT="${PI_HEADROOM_PORT:-8787}"
+PROXY_URL="${PI_HEADROOM_PROXY_URL:-http://$PROXY_HOST:$PROXY_PORT}"
+DEFAULT_READY_URL="$PROXY_URL/readyz"
+DEFAULT_HEALTH_URL="$PROXY_URL/health"
+PROXY_HEALTH_URL="${PI_HEADROOM_HEALTH_URL:-$DEFAULT_READY_URL}"
+PROXY_MODE="${PI_HEADROOM_MODE:-token}"
+PROXY_LOSSLESS="${PI_HEADROOM_LOSSLESS:-1}"
+PROXY_AUTOSTART="${PI_HEADROOM_AUTOSTART:-1}"
+PROXY_LOG_DIR="${PI_HEADROOM_LOG_DIR:-$HOME/.headroom/logs}"
+PROXY_LOG_FILE="${PI_HEADROOM_LOG_FILE:-$PROXY_LOG_DIR/pi-headroom-proxy-wrapper.log}"
+PROXY_START_TIMEOUT="${PI_HEADROOM_START_TIMEOUT:-20}"
+PROVIDERS="${PI_HEADROOM_PROVIDERS:-anthropic,openai,openai-codex,github-copilot,openrouter,deepseek,groq,together,fireworks,cerebras,xai,huggingface,moonshotai,moonshotai-cn,nvidia,ant-ling,xiaomi,xiaomi-token-plan-ams,xiaomi-token-plan-cn,xiaomi-token-plan-sgp,zai,zai-coding-cn,kimi-coding,minimax,minimax-cn,vercel-ai-gateway,opencode,opencode-go}"
+STARTED_PROXY=0
+
+usage() {
+  cat <<EOF
+Usage: pi-headroom [pi args...]
+
+Starts or reuses a local Headroom proxy, then runs pi with a provider
+override extension that routes selected providers through that proxy.
+
+Default routed providers:
+  $PROVIDERS
+
+Environment:
+  PI_HEADROOM_BIN               pi executable to run (default: pi)
+  PI_HEADROOM_PROXY_BIN         headroom executable to run (default: headroom)
+  PI_HEADROOM_HOST              proxy host (default: 127.0.0.1)
+  PI_HEADROOM_PORT              proxy port (default: 8787)
+  PI_HEADROOM_PROXY_URL         proxy base URL (default: http://HOST:PORT)
+  PI_HEADROOM_HEALTH_URL        readiness/health URL (default: PROXY_URL/readyz,
+                                then fallback to /health)
+  PI_HEADROOM_MODE              headroom proxy mode (default: token)
+  PI_HEADROOM_LOSSLESS          start proxy with --lossless when not 0
+                                (default: 1)
+  PI_HEADROOM_AUTOSTART         start proxy when not already healthy
+                                (default: 1)
+  PI_HEADROOM_START_TIMEOUT     seconds to wait for proxy readiness
+                                (default: 20)
+  PI_HEADROOM_PROVIDERS         comma-separated providers to route
+                                (default: anthropic,openai,openai-codex)
+  PI_HEADROOM_PROXY_ARGS        extra args appended to 'headroom proxy'
+                                (whitespace-split)
+  PI_HEADROOM_LOG_DIR           proxy wrapper log directory
+                                (default: ~/.headroom/logs)
+  PI_HEADROOM_LOG_FILE          proxy wrapper stdout/stderr log file
+  PI_HEADROOM_MCP_EXTENSION     optional pi MCP adapter extension path
+  PI_HEADROOM_EXTRA_SKILLS      colon-separated extra skill paths to load
+  PI_HEADROOM_EXTRA_PROMPTS     colon-separated extra prompt-template paths
+                                to load
+
+Wrapper-only exports for the extension:
+  PI_HEADROOM_PROXY_URL
+  PI_HEADROOM_HEALTH_URL
+  PI_HEADROOM_PROVIDERS
+  PI_HEADROOM_MODE
+  PI_HEADROOM_LOSSLESS
+  PI_HEADROOM_PROXY_LOG_FILE
+  PI_HEADROOM_PROXY_STARTED_BY_WRAPPER
+EOF
+}
+
+tail_proxy_log() {
+  if [[ -f "$PROXY_LOG_FILE" ]]; then
+    tail -n 40 "$PROXY_LOG_FILE"
+  fi
+}
+
+check_url() {
+  local url="$1"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsS --max-time 1 "$url" >/dev/null 2>&1
+    return $?
+  fi
+
+  python3 - "$url" <<'PY' >/dev/null 2>&1
+import sys
+import urllib.request
+
+url = sys.argv[1]
+with urllib.request.urlopen(url, timeout=1):
+    pass
+PY
+}
+
+check_proxy_health() {
+  if check_url "$PROXY_HEALTH_URL"; then
+    return 0
+  fi
+
+  if [[ "$PROXY_HEALTH_URL" != "$DEFAULT_HEALTH_URL" ]] && check_url "$DEFAULT_HEALTH_URL"; then
+    return 0
+  fi
+
+  return 1
+}
+
+start_proxy() {
+  if check_proxy_health; then
+    printf 'pi-headroom: reusing Headroom proxy at %s\n' "$PROXY_URL" >&2
+    return 0
+  fi
+
+  if ! command -v "$HEADROOM_BIN" >/dev/null 2>&1; then
+    echo "pi-headroom: missing headroom binary '$HEADROOM_BIN'" >&2
+    return 1
+  fi
+
+  mkdir -p "$PROXY_LOG_DIR"
+
+  local -a proxy_args=(proxy --host "$PROXY_HOST" --port "$PROXY_PORT" --mode "$PROXY_MODE")
+  if [[ "$PROXY_LOSSLESS" != "0" ]]; then
+    proxy_args+=(--lossless)
+  fi
+  if [[ -n "${PI_HEADROOM_PROXY_ARGS:-}" ]]; then
+    local -a extra_proxy_args=()
+    read -r -a extra_proxy_args <<< "${PI_HEADROOM_PROXY_ARGS}"
+    proxy_args+=("${extra_proxy_args[@]}")
+  fi
+
+  printf 'pi-headroom: starting Headroom proxy at %s\n' "$PROXY_URL" >&2
+  printf 'pi-headroom: proxy log file=%s\n' "$PROXY_LOG_FILE" >&2
+  nohup "$HEADROOM_BIN" "${proxy_args[@]}" >>"$PROXY_LOG_FILE" 2>&1 </dev/null &
+  local proxy_pid=$!
+  local deadline=$((SECONDS + PROXY_START_TIMEOUT))
+
+  while (( SECONDS < deadline )); do
+    if check_proxy_health; then
+      STARTED_PROXY=1
+      printf 'pi-headroom: Headroom proxy is ready (pid=%s)\n' "$proxy_pid" >&2
+      return 0
+    fi
+
+    if ! kill -0 "$proxy_pid" 2>/dev/null; then
+      echo "pi-headroom: Headroom proxy exited before becoming ready" >&2
+      tail_proxy_log >&2 || true
+      return 1
+    fi
+
+    sleep 1
+  done
+
+  echo "pi-headroom: timed out waiting for Headroom proxy readiness" >&2
+  if kill -0 "$proxy_pid" 2>/dev/null; then
+    kill "$proxy_pid" >/dev/null 2>&1 || true
+  fi
+  tail_proxy_log >&2 || true
+  return 1
+}
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+  usage
+  exit 0
+fi
+
+if [[ ! -f "$HEADROOM_EXTENSION" ]]; then
+  echo "pi-headroom: missing extension at $HEADROOM_EXTENSION" >&2
+  exit 1
+fi
+
+if [[ "$PROXY_AUTOSTART" == "0" ]]; then
+  if ! check_proxy_health; then
+    echo "pi-headroom: proxy is not healthy at $PROXY_URL and PI_HEADROOM_AUTOSTART=0" >&2
+    exit 1
+  fi
+  printf 'pi-headroom: using existing Headroom proxy at %s\n' "$PROXY_URL" >&2
+else
+  start_proxy
+fi
+
+export PI_HEADROOM_PROXY_URL="$PROXY_URL"
+export PI_HEADROOM_HEALTH_URL="$PROXY_HEALTH_URL"
+export PI_HEADROOM_PROVIDERS="$PROVIDERS"
+export PI_HEADROOM_MODE="$PROXY_MODE"
+export PI_HEADROOM_LOSSLESS="$PROXY_LOSSLESS"
+export PI_HEADROOM_PROXY_LOG_FILE="$PROXY_LOG_FILE"
+export PI_HEADROOM_PROXY_STARTED_BY_WRAPPER="$STARTED_PROXY"
+
+PI_ARGS=(-e "$HEADROOM_EXTENSION")
+if [[ -f "$MCP_EXTENSION" ]]; then
+  PI_ARGS=(-e "$MCP_EXTENSION" "${PI_ARGS[@]}")
+else
+  printf 'pi-headroom: MCP adapter not found at %s (continuing without it)\n' "$MCP_EXTENSION" >&2
+fi
+
+if [[ -n "$EXTRA_SKILLS" ]]; then
+  OLD_IFS="$IFS"
+  IFS=':'
+  read -r -a EXTRA_SKILL_PATHS <<< "$EXTRA_SKILLS"
+  IFS="$OLD_IFS"
+  for skill_path in "${EXTRA_SKILL_PATHS[@]}"; do
+    if [[ -n "$skill_path" && -e "$skill_path" ]]; then
+      PI_ARGS+=(--skill "$skill_path")
+      printf 'pi-headroom: loading skills from %s\n' "$skill_path" >&2
+    fi
+  done
+fi
+
+if [[ -n "$EXTRA_PROMPTS" ]]; then
+  OLD_IFS="$IFS"
+  IFS=':'
+  read -r -a EXTRA_PROMPT_PATHS <<< "$EXTRA_PROMPTS"
+  IFS="$OLD_IFS"
+  for prompt_path in "${EXTRA_PROMPT_PATHS[@]}"; do
+    if [[ -n "$prompt_path" && -e "$prompt_path" ]]; then
+      PI_ARGS+=(--prompt-template "$prompt_path")
+      printf 'pi-headroom: loading prompt templates from %s\n' "$prompt_path" >&2
+    fi
+  done
+fi
+
+set +e
+"$PI_BIN" "${PI_ARGS[@]}" "$@"
+status=$?
+set -e
+
+exit "$status"

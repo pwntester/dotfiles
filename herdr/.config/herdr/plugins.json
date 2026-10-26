@@ -1,0 +1,546 @@
+[
+  {
+    "plugin_id": "annotate",
+    "name": "Annotate",
+    "version": "0.8.0",
+    "min_herdr_version": "0.8.0",
+    "description": "Comment on terminal selections and copy annotations as agent context.",
+    "manifest_path": "/Users/pwntester/dotfiles/herdr/.config/herdr/plugins/github/annotate-9c299759567c/herdr-plugin.toml",
+    "plugin_root": "/Users/pwntester/dotfiles/herdr/.config/herdr/plugins/github/annotate-9c299759567c",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos",
+      "windows"
+    ],
+    "build": [
+      {
+        "platforms": [
+          "macos",
+          "linux"
+        ],
+        "command": [
+          "bash",
+          "scripts/fetch-herdr-annotate.sh"
+        ]
+      },
+      {
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "powershell.exe",
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/fetch-herdr-annotate.ps1"
+        ]
+      },
+      {
+        "platforms": [
+          "macos",
+          "linux"
+        ],
+        "command": [
+          "bash",
+          "scripts/fetch-plannotator-tui.sh"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "capture",
+        "title": "Annotate selection",
+        "description": "Open a comment dialog for the current terminal selection.",
+        "contexts": [
+          "pane"
+        ],
+        "command": [
+          "./bin/herdr-annotate.exe",
+          "capture"
+        ]
+      },
+      {
+        "id": "copy-archive",
+        "title": "Copy annotations as context and archive them",
+        "description": "Copy all saved annotations to the clipboard as Markdown, then archive them.",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "./bin/herdr-annotate.exe",
+          "copy-archive"
+        ]
+      },
+      {
+        "id": "copy-context",
+        "title": "Copy annotations as context",
+        "description": "Copy all saved annotations to the clipboard as Markdown.",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "./bin/herdr-annotate.exe",
+          "copy-context"
+        ]
+      },
+      {
+        "id": "last",
+        "title": "Annotate: agent's last message",
+        "description": "Review the focused agent's most recent message in plannotator-tui and send feedback back.",
+        "contexts": [
+          "pane"
+        ],
+        "platforms": [
+          "macos",
+          "linux"
+        ],
+        "command": [
+          "./bin/plannotator-tui.exe",
+          "herdr",
+          "last"
+        ]
+      },
+      {
+        "id": "last-newest",
+        "title": "Annotate: agent's newest message",
+        "description": "Review the focused agent's newest message in plannotator-tui, without choosing from a picker first.",
+        "contexts": [
+          "pane"
+        ],
+        "platforms": [
+          "macos",
+          "linux"
+        ],
+        "command": [
+          "./bin/plannotator-tui.exe",
+          "herdr",
+          "last",
+          "--newest"
+        ]
+      },
+      {
+        "id": "manage",
+        "title": "Manage annotations",
+        "description": "Browse, copy, archive, restore, and delete annotations.",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "./bin/herdr-annotate.exe",
+          "manage"
+        ]
+      },
+      {
+        "id": "open",
+        "title": "Annotate: open here",
+        "description": "Review the focused pane's folder in plannotator-tui and send feedback to its agent.",
+        "contexts": [
+          "workspace",
+          "pane"
+        ],
+        "platforms": [
+          "macos",
+          "linux"
+        ],
+        "command": [
+          "./bin/plannotator-tui.exe",
+          "herdr",
+          "open"
+        ]
+      },
+      {
+        "id": "open-link",
+        "title": "Annotate this file",
+        "description": "Open a Ctrl-clicked Markdown file in plannotator-tui.",
+        "contexts": [
+          "pane"
+        ],
+        "platforms": [
+          "macos",
+          "linux"
+        ],
+        "command": [
+          "./bin/plannotator-tui.exe",
+          "herdr",
+          "open"
+        ]
+      },
+      {
+        "id": "paste-archive",
+        "title": "Paste annotations into the agent's prompt and archive them",
+        "description": "Paste all saved annotations into the focused agent's prompt without sending, then archive them.",
+        "contexts": [
+          "pane"
+        ],
+        "command": [
+          "./bin/herdr-annotate.exe",
+          "paste-archive"
+        ]
+      },
+      {
+        "id": "send-archive",
+        "title": "Send annotations to the agent and archive them",
+        "description": "Send all saved annotations as the focused agent's next message, then archive them.",
+        "contexts": [
+          "pane"
+        ],
+        "command": [
+          "./bin/herdr-annotate.exe",
+          "send-archive"
+        ]
+      },
+      {
+        "id": "terminal",
+        "title": "Annotate: terminal output",
+        "description": "Review the focused pane's recent terminal output in plannotator-tui and send feedback back.",
+        "contexts": [
+          "pane"
+        ],
+        "platforms": [
+          "macos",
+          "linux"
+        ],
+        "command": [
+          "./bin/plannotator-tui.exe",
+          "herdr",
+          "terminal"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "doc",
+        "title": "Annotate",
+        "platforms": [
+          "macos",
+          "linux"
+        ],
+        "placement": "overlay",
+        "command": [
+          "sh",
+          "-c",
+          "exec bash \"$HERDR_PLUGIN_ROOT/scripts/plannotator-tui.sh\" herdr pane"
+        ]
+      },
+      {
+        "id": "editor",
+        "title": "Annotate",
+        "placement": "popup",
+        "width": 88,
+        "height": 24,
+        "command": [
+          "./bin/herdr-annotate.exe",
+          "editor"
+        ]
+      },
+      {
+        "id": "manager",
+        "title": "Annotations",
+        "placement": "popup",
+        "width": 100,
+        "height": 30,
+        "command": [
+          "./bin/herdr-annotate.exe",
+          "manager"
+        ]
+      }
+    ],
+    "link_handlers": [
+      {
+        "id": "markdown-file",
+        "title": "Annotate this file",
+        "pattern": "^file://.*\\.(md|markdown|mdx)$",
+        "action": "open-link",
+        "platforms": [
+          "macos",
+          "linux"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "plannotator",
+      "repo": "herdr-annotate",
+      "requested_ref": "cbba4732229191347ff5128e3da71f64474a6a49",
+      "resolved_commit": "cbba4732229191347ff5128e3da71f64474a6a49",
+      "managed_path": "/Users/pwntester/.config/herdr/plugins/github/annotate-9c299759567c",
+      "installed_unix_ms": 1791198870982
+    }
+  },
+  {
+    "plugin_id": "fullerzz.sesh",
+    "name": "Sesh for Herdr",
+    "version": "0.14.0",
+    "min_herdr_version": "0.8.2",
+    "description": "Sesh-style smart workspace/session manager for Herdr",
+    "manifest_path": "/Users/pwntester/dotfiles/herdr/.config/herdr/plugins/github/fullerzz.sesh-ac3fc6b2e1d3/herdr-plugin.toml",
+    "plugin_root": "/Users/pwntester/dotfiles/herdr/.config/herdr/plugins/github/fullerzz.sesh-ac3fc6b2e1d3",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "build": [
+      {
+        "command": [
+          "go",
+          "build",
+          "-ldflags=-X=github.com/fullerzz/herdr-plugin-sesh/internal/app.Version=0.14.0",
+          "-o",
+          "bin/",
+          "./cmd/herdr-sesh"
+        ]
+      }
+    ],
+    "startup": [
+      {
+        "command": [
+          "./bin/herdr-sesh",
+          "plugin",
+          "watch-history"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "last",
+        "title": "Switch to Previous Workspace",
+        "contexts": [
+          "workspace",
+          "pane"
+        ],
+        "command": [
+          "./bin/herdr-sesh",
+          "last"
+        ]
+      },
+      {
+        "id": "open-picker",
+        "title": "Open Sesh Picker",
+        "contexts": [
+          "workspace",
+          "pane"
+        ],
+        "command": [
+          "./bin/herdr-sesh",
+          "plugin",
+          "open-picker"
+        ]
+      },
+      {
+        "id": "open-settings",
+        "title": "Sesh Settings",
+        "contexts": [
+          "workspace",
+          "pane"
+        ],
+        "command": [
+          "./bin/herdr-sesh",
+          "plugin",
+          "open-settings"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "on": "workspace.closed",
+        "command": [
+          "./bin/herdr-sesh",
+          "plugin",
+          "watch-history"
+        ]
+      },
+      {
+        "on": "workspace.focused",
+        "command": [
+          "./bin/herdr-sesh",
+          "plugin",
+          "watch-history"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "picker",
+        "title": "Sesh Picker",
+        "placement": "overlay",
+        "command": [
+          "./bin/herdr-sesh",
+          "picker"
+        ]
+      },
+      {
+        "id": "settings",
+        "title": "Sesh Settings",
+        "placement": "overlay",
+        "command": [
+          "./bin/herdr-sesh",
+          "config",
+          "edit"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "fullerzz",
+      "repo": "herdr-plugin-sesh",
+      "requested_ref": "2c9a57c88ee89bfe9171c6161001559f1a757e1c",
+      "resolved_commit": "2c9a57c88ee89bfe9171c6161001559f1a757e1c",
+      "managed_path": "/Users/pwntester/.config/herdr/plugins/github/fullerzz.sesh-ac3fc6b2e1d3",
+      "installed_unix_ms": 1791198881453
+    }
+  },
+  {
+    "plugin_id": "heeler",
+    "name": "heeler",
+    "version": "0.6.1",
+    "min_herdr_version": "0.7.5",
+    "description": "Pair a Heeler device by scanning a QR Pairing Code",
+    "manifest_path": "/Users/pwntester/dotfiles/herdr/.config/herdr/plugins/github/heeler-dd89d5c0f92b/plugin/herdr-plugin.toml",
+    "plugin_root": "/Users/pwntester/dotfiles/herdr/.config/herdr/plugins/github/heeler-dd89d5c0f92b/plugin",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "build": [
+      {
+        "command": [
+          "npm",
+          "ci"
+        ]
+      }
+    ],
+    "startup": [
+      {
+        "command": [
+          "node",
+          "src/sidebar-hook.js"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "pair",
+        "title": "Pair a mobile device",
+        "description": "Show a Pairing Code QR for the Heeler app",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "node",
+          "src/pair-action.js"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "on": "pane.agent_status_changed",
+        "command": [
+          "node",
+          "src/activity-hook.js"
+        ]
+      },
+      {
+        "on": "pane.agent_status_changed",
+        "command": [
+          "node",
+          "src/notify-hook.js"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "pair",
+        "title": "Pair device",
+        "placement": "popup",
+        "width": "100%",
+        "height": "100%",
+        "command": [
+          "node",
+          "src/pair-popup.js"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "ZingerLittleBee",
+      "repo": "Heeler",
+      "subdir": "plugin",
+      "requested_ref": "main",
+      "resolved_commit": "b00d568439abdaf4caf16c54bf01204966482b4e",
+      "managed_path": "/Users/pwntester/.config/herdr/plugins/github/heeler-dd89d5c0f92b",
+      "installed_unix_ms": 1792064259333
+    }
+  },
+  {
+    "plugin_id": "smart-splits.nvim",
+    "name": "smart-splits.nvim",
+    "version": "0.1.0",
+    "min_herdr_version": "0.7.0",
+    "description": "Seamless Ctrl+h/j/k/l navigation across herdr panes and Vim/Neovim splits",
+    "manifest_path": "/Users/pwntester/.local/share/nvim/lazy/smart-splits.nvim/herdr-plugin.toml",
+    "plugin_root": "/Users/pwntester/.local/share/nvim/lazy/smart-splits.nvim",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "actions": [
+      {
+        "id": "down",
+        "title": "Navigate down (Vim/herdr)",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "bash",
+          "scripts/herdr-navigate.sh",
+          "down"
+        ]
+      },
+      {
+        "id": "left",
+        "title": "Navigate left (Vim/herdr)",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "bash",
+          "scripts/herdr-navigate.sh",
+          "left"
+        ]
+      },
+      {
+        "id": "right",
+        "title": "Navigate right (Vim/herdr)",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "bash",
+          "scripts/herdr-navigate.sh",
+          "right"
+        ]
+      },
+      {
+        "id": "up",
+        "title": "Navigate up (Vim/herdr)",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "bash",
+          "scripts/herdr-navigate.sh",
+          "up"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "local"
+    }
+  }
+]
