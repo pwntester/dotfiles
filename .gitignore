@@ -10,7 +10,9 @@ config/nvim/spell/en.utf-8.spl
 config/nvim/spell/en.utf-8.sug
 config/nvim/plugin/packer_compiled.lua
 
-# Private credentials (including ~/.config/secrets, which points into this repo)
+# Private credentials. The secrets package is an ignored bridge to storage
+# outside this repository (~/.local/share/dotfiles-private/secrets).
+/secrets/
 .config/secrets/
 **/secrets/
 .env
@@ -60,3 +62,57 @@ config/nvim/plugin/packer_compiled.lua
 /lazygit/.config/lazygit/state.yml
 /hunk/.config/hunk/state.json
 /zsh/.config/zsh/.omx/
+
+# Newly normalized XDG packages: allow only reviewed configuration into Git.
+# Everything else (including new auth/cache files) stays local by default.
+# .gitkeep preserves packages that currently contain only local state.
+/.copilot/.config/.copilot/*
+!/.copilot/.config/.copilot/.gitkeep
+/.semgrep/.config/.semgrep/*
+!/.semgrep/.config/.semgrep/.gitkeep
+/1Password/.config/1Password/*
+!/1Password/.config/1Password/.gitkeep
+/cagent/.config/cagent/*
+!/cagent/.config/cagent/.gitkeep
+/configstore/.config/configstore/*
+!/configstore/.config/configstore/.gitkeep
+/gcloud/.config/gcloud/*
+!/gcloud/.config/gcloud/active_config
+!/gcloud/.config/gcloud/configurations/
+/gcloud/.config/gcloud/configurations/*
+!/gcloud/.config/gcloud/configurations/config_default
+/git/.config/git/*
+!/git/.config/git/.gitconfig
+!/git/.config/git/.gitignore
+!/git/.config/git/ignore
+/github-copilot/.config/github-copilot/*
+!/github-copilot/.config/github-copilot/apps.json
+/google-calendar-mcp/.config/google-calendar-mcp/*
+!/google-calendar-mcp/.config/google-calendar-mcp/gcp-oauth.keys.json
+/gws/.config/gws/*
+!/gws/.config/gws/.gitkeep
+/homebrew/.config/homebrew/*
+!/homebrew/.config/homebrew/.gitkeep
+/jgit/.config/jgit/*
+!/jgit/.config/jgit/.gitkeep
+/ngrok/.config/ngrok/*
+!/ngrok/.config/ngrok/.gitkeep
+/opencode/.config/opencode/*
+!/opencode/.config/opencode/.gitkeep
+/opencode-mobile/.config/opencode-mobile/*
+!/opencode-mobile/.config/opencode-mobile/tunnel-config.json
+/pnpm/.config/pnpm/*
+!/pnpm/.config/pnpm/config.yaml
+!/pnpm/.config/pnpm/rc
+/raycast/.config/raycast/*
+!/raycast/.config/raycast/.gitkeep
+/rex/.config/rex/*
+!/rex/.config/rex/init.lua
+/slack-cli/.config/slack-cli/*
+!/slack-cli/.config/slack-cli/.gitkeep
+/uv/.config/uv/*
+!/uv/.config/uv/uv.toml
+/xbow/.config/xbow/*
+!/xbow/.config/xbow/.gitkeep
+/yarn/.config/yarn/*
+!/yarn/.config/yarn/.gitkeep

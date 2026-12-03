@@ -2,9 +2,25 @@
 
 Application configuration is organized by package (for example, `tmux/.config/tmux/`). Keep authored configuration in Git, not application downloads or machine/session state.
 
+## XDG configuration layout
+
+Top-level application directories use `~/.config/<app> -> ~/dotfiles/<app>/.config/<app>`. The Git package retains `git/.gitconfig` as the canonical config used by `~/.gitconfig`; `git/.config/git/.gitconfig` links back to it. The existing global ignore files are preserved without combining their rules.
+
+Newly normalized packages use allowlists in `.gitignore`: only reviewed configuration is eligible for Git. Rex bindings, pnpm/uv settings, OpenCode Mobile tunnel settings, Google Cloud account/project selection, and Git ignore rules are included. Credential links may be tracked, but never their target contents. Review configuration for secrets before expanding an allowlist.
+
+Authentication databases, tokens, Copilot trusted-folder state, logs, caches, downloads, and machine/session state stay ignored. Packages containing only local state have a `.gitkeep`; this preserves the layout, not a Git backup of that state. The session-created `~/.config/.pi/` directory is local harness state, not an application configuration package.
+
 ## Secrets
 
-Static API keys belong in `~/.config/secrets/env`, not in tracked configuration. On this machine, `~/.config/secrets` points to the ignored `secrets/` directory in this repository. The symlink does not move secrets outside the repository; the ignore rules prevent ordinary staging, and filesystem permissions restrict local access.
+Static API keys belong in `~/.config/secrets/env`, not in tracked configuration. On this machine the links are:
+
+```text
+~/.config/secrets
+  -> ~/dotfiles/secrets/.config/secrets
+  -> ~/.local/share/dotfiles-private/secrets
+```
+
+The actual secret files are outside the repository. The entire `secrets/` package (including its bridge symlink) is ignored and must be created locally on a new machine. Git does not back up the private store; use an appropriate private backup separately. Keep consumers pointing at `~/.config/secrets/...`, not the old `~/dotfiles/secrets/...` paths.
 
 ```sh
 chmod 700 ~/.config/secrets
@@ -21,6 +37,11 @@ Keep OAuth credentials in their application-managed stores so login and token re
 - `gemini/.gemini/oauth_creds.json`
 - `gh/.config/gh/hosts.yml` and backups
 - `loupedeck/.loupedeck/homeassistant/homeassistant.json`
+- `github-copilot/.config/github-copilot/` except the credential symlink `apps.json`
+- `google-calendar-mcp/.config/google-calendar-mcp/tokens.json`
+- Cloud SDK credentials, Google Workspace credentials, ngrok authentication, and XBOW key files in their respective packages
+
+`~/.config/github-copilot/apps.json` and Google Calendar's `gcp-oauth.keys.json` point through `~/.config/secrets/`. When consolidating duplicate credential files, preserve the currently used value and back up the displaced copy privately; do not merge OAuth token strings. Other application-managed authentication state remains in place and ignored.
 
 Credential files should be mode `600`, and credential directories mode `700`. Do not force-add ignored files. If a credential was ever pushed, revoke or rotate it: deleting a file in a later commit does not remove it from Git history.
 
